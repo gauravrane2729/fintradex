@@ -1,0 +1,613 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fintrade Aksh Sutra Stock Options Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.1/socket.io.js"></script>
+<style>
+  :root {
+    --bg-base: #06090e;
+    --bg-panel: #0d121a;
+    --bg-hover: #151b26;
+    --border: #1e2634;
+    --text-main: #e2e8f0;
+    --text-muted: #8b949e;
+    --green: #10b981;
+    --green-bg: rgba(16, 185, 129, 0.1);
+    --red: #ef4444;
+    --red-bg: rgba(239, 68, 68, 0.1);
+    --gold: #fbbf24;
+    --font-sans: 'Inter', sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background-color: var(--bg-base);
+    color: var(--text-main);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* TOP NAVBAR */
+  .navbar {
+    height: 36px;
+    background-color: var(--bg-panel);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    padding: 0 16px;
+    justify-content: space-between;
+  }
+  .nav-brand { font-weight: 700; font-size: 13px; letter-spacing: 0.5px; color: #fff; }
+  .nav-stats { display: flex; gap: 24px; font-size: 12px; }
+  .stat-group { display: flex; align-items: center; gap: 6px; }
+  .stat-label { color: var(--text-muted); }
+  .stat-val { font-family: var(--font-mono); font-weight: 700; }
+  .dot { width: 6px; height: 6px; border-radius: 50%; }
+  .dot-green { background-color: var(--green); box-shadow: 0 0 4px var(--green); }
+  .dot-red { background-color: var(--red); box-shadow: 0 0 4px var(--red); }
+  .dot-yellow { background-color: var(--gold); box-shadow: 0 0 4px var(--gold); }
+  .nav-actions a { color: var(--text-muted); text-decoration: none; font-size: 12px; transition: color 0.15s; }
+  .nav-actions a:hover { color: #fff; }
+
+  /* MAIN LAYOUT */
+  .layout {
+    display: grid;
+    grid-template-columns: 480px 1fr;
+    flex: 1;
+    min-height: 0;
+  }
+
+  /* PANELS */
+  .panel {
+    background-color: var(--bg-panel);
+    border-right: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .panel-header {
+    height: 32px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 12px;
+    background-color: #0b0f16;
+  }
+  .panel-title {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--text-muted);
+  }
+  .panel-badge {
+    font-size: 10px;
+    font-family: var(--font-mono);
+    padding: 2px 6px;
+    border-radius: 2px;
+    font-weight: 700;
+  }
+
+  /* SPOTLIGHT */
+  .spotlight-container {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border-bottom: 1px solid var(--border);
+  }
+  .spotlight-col { padding: 12px; min-width: 0; }
+  .spotlight-col:first-child { border-right: 1px solid var(--border); }
+  .spotlight-title {
+    font-size: 10px;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+    font-weight: 600;
+  }
+  .col-bull .spotlight-title { color: var(--green); }
+  .col-bear .spotlight-title { color: var(--red); }
+  .sector-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+  }
+  .sector-row:last-child { margin-bottom: 0; }
+  .rank-badge {
+    font-size: 9px;
+    font-family: var(--font-mono);
+    padding: 1px 4px;
+    border-radius: 2px;
+    margin-right: 4px;
+    background: #1e2634;
+    color: var(--text-muted);
+    border: 1px solid #2d3748;
+  }
+  .sector-name {
+    font-size: 11px;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    flex: 1;
+    min-width: 0;
+  }
+  .sector-pct {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 700;
+    flex-shrink: 0;
+    margin-left: 8px;
+  }
+
+  /* HEATMAP */
+  .heatmap-scroll {
+    overflow-y: auto;
+    flex: 1;
+  }
+  .heatmap-scroll::-webkit-scrollbar { width: 4px; }
+  .heatmap-scroll::-webkit-scrollbar-thumb { background: #2d3748; }
+  .hm-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 6px 12px;
+    border-bottom: 1px solid var(--border);
+    transition: background 0.1s;
+  }
+  .hm-item:hover { background: var(--bg-hover); }
+  .hm-name { font-size: 11px; font-weight: 500; }
+  .hm-pct { font-family: var(--font-mono); font-size: 11px; font-weight: 700; }
+
+  /* WATCHERS AREA */
+  .watchers-layout {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+  }
+  .watchers-split {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    flex: 1;
+    min-height: 0;
+  }
+  .scan-chips {
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    background: #0b0f16;
+  }
+  .chip {
+    font-size: 10px;
+    font-family: var(--font-mono);
+    padding: 2px 6px;
+    border-radius: 2px;
+    background: #1e2634;
+    color: var(--text-muted);
+    border: 1px solid var(--border);
+  }
+  .chip-match { background: rgba(251, 191, 36, 0.15); color: var(--gold); border-color: rgba(251, 191, 36, 0.4); }
+  
+  .grid-scroll {
+    overflow-y: auto;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex: 1;
+  }
+  
+  /* STOCK CARDS (Tabular) */
+  .sc-card {
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    display: flex;
+    flex-direction: column;
+  }
+  .sc-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 6px 10px;
+    border-bottom: 1px dotted var(--border);
+    background: #0b0f16;
+    border-top-left-radius: 4px;
+    border-top-right-radius: 4px;
+  }
+  .sc-symbol { font-weight: 700; font-size: 13px; color: #fff; display: flex; align-items: center; gap: 6px; }
+  .sc-status { font-size: 10px; font-family: var(--font-mono); font-weight: 700; padding: 2px 6px; border-radius: 2px; }
+  .st-WAITING { background: #1e2634; color: var(--text-muted); }
+  .st-WATCHING { background: rgba(59, 130, 246, 0.15); color: #60a5fa; }
+  .st-RETESTING { background: rgba(251, 191, 36, 0.15); color: var(--gold); }
+  .st-ALERTED { background: var(--green-bg); color: var(--green); }
+  .st-ALERTED-bear { background: var(--red-bg); color: var(--red); }
+
+  .sc-data {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    padding: 8px 10px;
+    gap: 8px;
+  }
+  .sc-data-item { display: flex; flex-direction: column; gap: 2px; }
+  .sc-lbl { font-size: 9px; color: var(--text-muted); text-transform: uppercase; }
+  .sc-val { font-family: var(--font-mono); font-size: 12px; font-weight: 500; }
+  
+  .sc-opt {
+    padding: 6px 10px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    background: rgba(255,255,255,0.01);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  /* ALERTS PANEL */
+  .alerts-panel {
+    height: 180px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    background: var(--bg-panel);
+  }
+  .alert-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: var(--font-mono);
+    font-size: 11px;
+  }
+  .alert-table th {
+    text-align: left;
+    padding: 4px 12px;
+    color: var(--text-muted);
+    font-weight: 500;
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    background: #0b0f16;
+  }
+  .alert-table td {
+    padding: 6px 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .alert-table tbody tr:hover { background: var(--bg-hover); }
+
+</style>
+</head>
+<body>
+
+  <!-- NAVBAR -->
+  <div class="navbar">
+    <div class="nav-brand">FINTRADE AKSH SUTRA STOCK OPTIONS TRACKER</div>
+    <div class="nav-stats">
+      <div class="stat-group">
+        <span class="stat-label">MARKET</span>
+        <div id="h-market-dot" class="dot dot-yellow"></div>
+        <span id="h-market" class="stat-val">CLOSED</span>
+      </div>
+      <div class="stat-group">
+        <span class="stat-label">SCAN</span>
+        <span id="h-scan" class="stat-val">0</span>
+      </div>
+      <div class="stat-group">
+        <span class="stat-label">LAST</span>
+        <span id="h-last" class="stat-val">—</span>
+      </div>
+      <div class="stat-group">
+        <span class="stat-label">NEXT IN</span>
+        <span id="h-countdown" class="stat-val">0:00</span>
+      </div>
+      <div class="stat-group">
+        <span class="stat-label">DATA</span>
+        <div id="h-upstox-dot" class="dot dot-red"></div>
+        <span id="h-upstox" class="stat-val">NO TOKEN</span>
+      </div>
+    </div>
+    <div class="nav-actions">
+      <a href="/settings">Configure Data Source ↗</a>
+    </div>
+  </div>
+
+  <div class="layout">
+    <!-- LEFT PANEL -->
+    <div class="panel" style="border-right: 1px solid var(--border);">
+      <div class="panel-header">
+        <span class="panel-title">Sector Spotlight</span>
+      </div>
+      <div class="spotlight-container">
+        <div class="spotlight-col col-bull" id="spot-bull"></div>
+        <div class="spotlight-col col-bear" id="spot-bear"></div>
+      </div>
+      
+      <div class="panel-header" style="border-top: none;">
+        <span class="panel-title">NSE Heatmap</span>
+      </div>
+      <div class="heatmap-scroll" id="sector-grid"></div>
+    </div>
+
+    <!-- RIGHT PANEL -->
+    <div class="watchers-layout">
+      <div class="watchers-split">
+        <!-- BULLISH -->
+        <div class="panel" style="border-right: 1px solid var(--border);">
+          <div class="panel-header">
+            <span class="panel-title" style="color:var(--green)">▲ Bullish Monitor</span>
+            <span id="bull-badge" class="panel-badge" style="background:var(--green-bg);color:var(--green)">0 MATCHES</span>
+          </div>
+          <div class="scan-chips" id="bull-chips"></div>
+          <div class="grid-scroll" id="bull-grid"></div>
+        </div>
+        
+        <!-- BEARISH -->
+        <div class="panel">
+          <div class="panel-header">
+            <span class="panel-title" style="color:var(--red)">▼ Bearish Monitor</span>
+            <span id="bear-badge" class="panel-badge" style="background:var(--red-bg);color:var(--red)">0 MATCHES</span>
+          </div>
+          <div class="scan-chips" id="bear-chips"></div>
+          <div class="grid-scroll" id="bear-grid"></div>
+        </div>
+      </div>
+      
+      <!-- ALERTS -->
+      <div class="alerts-panel">
+        <div class="panel-header">
+          <span class="panel-title">Trade Execution Log</span>
+          <span id="alert-badge" class="panel-badge" style="background:rgba(255,255,255,0.1);color:#fff;">0 EVENTS</span>
+        </div>
+        <div style="overflow-y:auto; flex:1">
+          <table class="alert-table">
+            <thead>
+              <tr>
+                <th>TIME</th>
+                <th>SYMBOL</th>
+                <th>DIRECTION</th>
+                <th>EXEC LEVEL</th>
+                <th>CURR LTP</th>
+                <th>OPTION DATA</th>
+              </tr>
+            </thead>
+            <tbody id="alert-log"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <audio id="alert-sound" src="/static/alert.mp3" preload="auto"></audio>
+
+<script>
+  let appState = {};
+  let watchers = {};
+  let alerts   = [];
+  let countdown = 0;
+  
+  const socket = io();
+  
+  socket.on('connect', () => {
+    socket.emit('request_state');
+  });
+  
+  socket.on('full_update', data => {
+    appState = data.state  || {};
+    watchers = data.watchers || [];
+    alerts   = data.alerts   || [];
+    renderAll();
+  });
+  
+  socket.on('state_update', s => { appState = s; renderHeader(); renderSpotlight(); renderSectors(); });
+  socket.on('prices', w => { watchers = w; renderWatchers(); });
+  socket.on('alert', newAlerts => {
+    alerts = [...newAlerts, ...alerts].slice(0, 50);
+    renderAlerts();
+    document.getElementById('alert-sound').play().catch(e => {});
+  });
+  socket.on('alerts_update', a => { alerts = a; renderAlerts(); });
+  
+  socket.on('countdown', data => {
+    countdown = data.secs;
+    const m = Math.floor(countdown / 60);
+    const s = countdown % 60;
+    document.getElementById('h-countdown').textContent = `${m}:${s.toString().padStart(2,'0')}`;
+  });
+
+  function renderAll() {
+    renderHeader();
+    renderSpotlight();
+    renderSectors();
+    renderWatchers();
+    renderAlerts();
+  }
+
+  function renderHeader() {
+    const s = appState;
+    document.getElementById('h-scan').textContent = s.scan_num || '0';
+    document.getElementById('h-last').textContent = s.last_scan || '—';
+    
+    const mEl = document.getElementById('h-market');
+    const mDot = document.getElementById('h-market-dot');
+    mEl.textContent = s.market_open ? 'OPEN' : 'CLOSED';
+    mDot.className = 'dot ' + (s.market_open ? 'dot-green' : 'dot-yellow');
+    
+    const uEl = document.getElementById('h-upstox');
+    const uDot = document.getElementById('h-upstox-dot');
+    if (!s.has_token) {
+      uEl.textContent = 'NO TOKEN';
+      uDot.className = 'dot dot-red';
+    } else if (s.upstox_ok) {
+      uEl.textContent = 'LIVE';
+      uDot.className = 'dot dot-green';
+    } else {
+      uEl.textContent = 'ERROR';
+      uDot.className = 'dot dot-red';
+    }
+  }
+
+  function renderSpotlight() {
+    const top = appState.top_sectors || [];
+    const bot = appState.bot_sectors || [];
+    
+    const spotBull = document.getElementById('spot-bull');
+    if (top.length) {
+      spotBull.innerHTML = `<div class="spotlight-title">▲ TOP GAINERS</div>` + top.map(sec => `
+        <div class="sector-row">
+          <div class="sector-name"><span class="rank-badge">#${sec.rank}</span>${sec.name}</div>
+          <div class="sector-pct" style="color:var(--green)">+${sec.pct.toFixed(2)}%</div>
+        </div>
+      `).join('');
+    } else {
+      spotBull.innerHTML = `<div class="spotlight-title">▲ TOP GAINERS</div><div style="color:var(--text-muted)">—</div>`;
+    }
+
+    const spotBear = document.getElementById('spot-bear');
+    if (bot.length) {
+      spotBear.innerHTML = `<div class="spotlight-title">▼ TOP LOSERS</div>` + bot.map(sec => `
+        <div class="sector-row">
+          <div class="sector-name"><span class="rank-badge">#${sec.rank}</span>${sec.name}</div>
+          <div class="sector-pct" style="color:var(--red)">${sec.pct.toFixed(2)}%</div>
+        </div>
+      `).join('');
+    } else {
+      spotBear.innerHTML = `<div class="spotlight-title">▼ TOP LOSERS</div><div style="color:var(--text-muted)">—</div>`;
+    }
+  }
+
+  function renderSectors() {
+    const s = appState;
+    const grid = document.getElementById('sector-grid');
+    if (!s.sectors || s.sectors.length === 0) return;
+    
+    grid.innerHTML = s.sectors.map(sec => {
+      const isBull = sec.pct >= 0;
+      const color = isBull ? 'var(--green)' : 'var(--red)';
+      const sign  = isBull ? '+' : '';
+      return `
+        <div class="hm-item">
+          <span class="hm-name">${sec.name}</span>
+          <span class="hm-pct" style="color:${color}">${sign}${sec.pct.toFixed(2)}%</span>
+        </div>`;
+    }).join('');
+  }
+
+  function renderWatchers() {
+    const s = appState;
+    const bRaw = s.bull_raw || [];
+    const bMatch = s.bull_match || [];
+    const rRaw = s.bear_raw || [];
+    const rMatch = s.bear_match || [];
+    
+    document.getElementById('bull-badge').textContent = `${bMatch.length} MATCHES`;
+    document.getElementById('bull-chips').innerHTML = bRaw.map(s => {
+      const isM = bMatch.includes(s.symbol);
+      return `<span class="chip ${isM ? 'chip-match' : ''}">${s.symbol}</span>`;
+    }).join('');
+    
+    document.getElementById('bear-badge').textContent = `${rMatch.length} MATCHES`;
+    document.getElementById('bear-chips').innerHTML = rRaw.map(s => {
+      const isM = rMatch.includes(s.symbol);
+      return `<span class="chip ${isM ? 'chip-match' : ''}">${s.symbol}</span>`;
+    }).join('');
+
+    const ORDER = { 'RETESTING': 0, 'ALERTED': 1, 'WATCHING': 2, 'WAITING': 3 };
+    const sortFn = (a, b) => (ORDER[a.status] ?? 9) - (ORDER[b.status] ?? 9);
+    const bulls = Object.values(watchers).filter(w => w.direction === 'bull').sort(sortFn);
+    const bears = Object.values(watchers).filter(w => w.direction === 'bear').sort(sortFn);
+
+    let bHtml = bulls.map(w => stockCard(w)).join('');
+    let rHtml = bears.map(w => stockCard(w)).join('');
+    
+    if (!bulls.length) bHtml = '<div style="color:var(--text-muted);font-style:italic;padding:12px">No bullish setups detected yet.</div>';
+    if (!bears.length) rHtml = '<div style="color:var(--text-muted);font-style:italic;padding:12px">No bearish setups detected yet.</div>';
+
+    document.getElementById('bull-grid').innerHTML = bHtml;
+    document.getElementById('bear-grid').innerHTML = rHtml;
+  }
+
+  function stockCard(w) {
+    const isBull = w.direction === 'bull';
+    let stCls = `st-${w.status}`;
+    if (w.status === 'ALERTED' && !isBull) stCls = 'st-ALERTED-bear';
+    
+    const pct = w.pct_from_level !== undefined && w.pct_from_level !== 0 
+                ? (w.pct_from_level > 0 ? '+' : '') + w.pct_from_level.toFixed(2) + '%' 
+                : '—';
+    
+    const rBadge = w.sector_rank ? `<span class="rank-badge" style="background:transparent">#${w.sector_rank}</span>` : '';
+    
+    let optStr = 'Fetching chain...';
+    if (w.option) {
+        optStr = `${w.option.strike}${w.option.option_type} @ ₹${w.option.ltp ? w.option.ltp.toFixed(2) : '—'}`;
+    }
+
+    return `
+      <div class="sc-card">
+        <div class="sc-header">
+          <div class="sc-symbol">${rBadge}${w.symbol}</div>
+          <div class="sc-status ${stCls}">${w.status}</div>
+        </div>
+        <div class="sc-data">
+          <div class="sc-data-item">
+            <span class="sc-lbl">LTP</span>
+            <span class="sc-val" style="color:#fff">₹${w.ltp ? w.ltp.toFixed(2) : '—'}</span>
+          </div>
+          <div class="sc-data-item">
+            <span class="sc-lbl">9:15-9:20 ${isBull?'HIGH':'LOW'}</span>
+            <span class="sc-val" style="color:${isBull?'var(--green)':'var(--red)'}">₹${w.level ? w.level.toFixed(2) : '—'}</span>
+          </div>
+          <div class="sc-data-item">
+            <span class="sc-lbl">DISTANCE</span>
+            <span class="sc-val">${pct}</span>
+          </div>
+          <div class="sc-data-item">
+            <span class="sc-lbl">PREV CANDLE</span>
+            <span class="sc-val">₹${w.prev_ltp ? w.prev_ltp.toFixed(2) : '—'}</span>
+          </div>
+        </div>
+        <div class="sc-opt">
+          <span>OPTION INSTRUMENT</span>
+          <span style="color:#fff">${optStr}</span>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderAlerts() {
+    document.getElementById('alert-badge').textContent = `${alerts.length} EVENTS`;
+    const tbody = document.getElementById('alert-log');
+    if (!alerts.length) {
+      tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--text-muted);font-style:italic">No alerts recorded yet.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = alerts.map(a => {
+      const color = a.direction === 'bull' ? 'var(--green)' : 'var(--red)';
+      const dirTxt = a.direction === 'bull' ? '▲ BUY CE' : '▼ BUY PE';
+      const optTxt = a.option ? `${a.symbol} ${a.option.strike}${a.option.option_type} @ ₹${a.option.ltp?.toFixed(2)||'—'}` : '—';
+      return `
+        <tr>
+          <td style="color:var(--text-muted)">${a.time || '—'}</td>
+          <td style="color:#fff;font-weight:700">${a.symbol}</td>
+          <td style="color:${color};font-weight:700">${dirTxt}</td>
+          <td>₹${a.level?.toFixed(2)||'—'}</td>
+          <td>₹${a.ltp?.toFixed(2)||'—'}</td>
+          <td style="color:#fff">${optTxt}</td>
+        </tr>
+      `;
+    }).join('');
+  }
+</script>
+</body>
+</html>

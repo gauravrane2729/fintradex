@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>FinTrade X</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <div class="app-container">
+    <header class="top-nav">
+      <div class="brand">
+        <h1>FinTrade X</h1>
+      </div>
+      <div class="status-indicator disconnected" id="market-status">
+        Offline
+      </div>
+    </header>
+
+    <main class="scroll-area">
+      <!-- Market Overview -->
+      <section class="dashboard-section">
+        <div class="section-header-row">
+          <h2 class="section-title">Market Pulse</h2>
+        </div>
+        <div class="pulse-grid">
+          <div class="pulse-card">
+            <span class="pulse-label">Top Gainer</span>
+            <div class="pulse-value bull" id="top-green-name">--</div>
+          </div>
+          <div class="pulse-card">
+            <span class="pulse-label">Top Loser</span>
+            <div class="pulse-value bear" id="bot-red-name">--</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Active Watchlist -->
+      <section class="dashboard-section">
+        <div class="section-header-row">
+          <h2 class="section-title">Watchlist</h2>
+          <span class="timer-badge" id="scan-countdown">00:00</span>
+        </div>
+        
+        <div class="list-container" id="watchlist-container">
+          <div class="empty-state">Awaiting market data...</div>
+        </div>
+      </section>
+
+      <!-- Alerts -->
+      <section class="dashboard-section">
+        <div class="section-header-row">
+          <h2 class="section-title">Signals</h2>
+        </div>
+        <div class="list-container" id="alerts-container">
+          <div class="empty-state">No signals yet...</div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Navigation -->
+    <nav class="bottom-tab-bar">
+      <div class="tab-item active">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 3v18h18"/><path d="M18.7 8l-5.1 5.2-2.8-2.7L7 14.3"/></svg>
+      </div>
+      <div class="tab-item" id="settings-btn">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 0 012 2v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 012 2 2 2 0 01-2 2h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+      </div>
+    </nav>
+
+    <!-- Settings Overlay -->
+    <div class="settings-overlay" id="settings-overlay">
+      <div class="settings-header">
+        <h2>Settings</h2>
+        <button class="close-btn" id="settings-close">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      
+      <div class="settings-content">
+        <div class="settings-group">
+          <label class="settings-label">Upstox API Token</label>
+          <div class="input-row">
+            <input type="password" id="upstox-token-input" placeholder="Paste Token..." class="settings-input">
+            <button class="primary-btn" id="save-token-btn">Save</button>
+          </div>
+        </div>
+
+        <div class="settings-group" style="margin-top: 16px;">
+          <label class="settings-label">System Actions</label>
+          <button class="secondary-btn" id="clear-watchers-btn">Clear Watchlist</button>
+          <button class="secondary-btn" id="reload-instruments-btn">Reload Instruments</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script type="module" src="./main.js"></script>
+</body>
+</html>
